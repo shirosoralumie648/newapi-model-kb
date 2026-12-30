@@ -6,10 +6,12 @@
 
 网关站上的模型动辄上百个，用户不知道该选哪个。本仓库维护一份模型知识数据，站点侧每日拉取一次，在模型广场卡片上展示徽标（质量档/速度档/擅长标签）与详情（适用场景、数据日期）。
 
-当前覆盖 **AA 全量 706 个模型条目**（含 effort 变体，每个变体单独成条）。
+2026-12-30 快照覆盖 [Artificial Analysis 公开模型目录](https://artificialanalysis.ai/models/releases)的 **570 个系列、834 个模型条目**。每个推理档位单独成条。
 
-- **数据来源**：质量分、六维能力、编码/Agent 分、速度、任务成本、上下文窗口与模态均来自 [Artificial Analysis](https://artificialanalysis.ai)（AA Intelligence Index v4.3，2026-10 快照）；价格档位仅作参考，**具体价格一律以站点自身定价为准**。
-- **blurb 为自动生成，标注「待人工润色」**，后续由维护者逐条改写。
+- 本次更新使用 [AA Data API](https://artificialanalysis.ai/data-api/docs/reference) 的 `/api/v2/language/models/free`，并按公开详情页核对型号、上下文、模态和开放权重。834 条记录的模型标识和名称均与 API 对应。
+- 12 月 API 返回 118 条智力分、143 条至少含一项职业能力分的记录、442 条速度、511 条输入输出价格和 117 条每任务成本。**具体价格以站点自身定价为准**。
+- 12 月智力分采用 AA Intelligence Index v5.1，10 月保留分采用 v4.3。比较时请只选同版本的分数。本次 API 的编码和 Agent 分全部为空，已有的 257 条编码分和 167 条 Agent 分保留 10 月日期。
+- 每条模型记录均含中英文选用建议。选型前请结合实际任务测试效果。
 - **定位**：只做展示参考，**不参与计费、不影响路由**。
 - **分发**：GitHub raw / jsDelivr，站点侧无需注册任何外部 API key。
 
@@ -20,13 +22,13 @@ https://cdn.jsdelivr.net/gh/shirosoralumie648/newapi-model-kb@main/models.json
 
 ## 档位定义（按当前市场相对水平，非绝对分）
 
-| 维度 | 取值 | 划线（2026-10） |
+| 维度 | 取值 | 划线规则 |
 | --- | --- | --- |
 | 质量档 | S / A / B / C | AA 智力指数 ≥50 = S；40–49 = A；30–39 = B；<30 = C |
-| 速度档 | fast / normal / slow | 中位输出 ≥200 tok/s = fast；60–199 = normal；<60 = slow |
+| 速度档 | fast / normal / slow | 输出速度 ≥200 tok/s 为 fast，≥60 且 <200 为 normal，<60 为 slow |
 | 价格档 | budget / mid / premium | AA 每任务成本 ≤$0.5 = budget；$0.5–2 = mid；>$2 = premium |
 
-推理档位变体（max / xhigh / high / medium / low）**单独成条**（如 `claude-opus-5-5`、`claude-opus-5-5-low`），同一模型不同档位分差可能很大（如 Opus 5.5：max 57.6 → low 42.3）。同一 release 的各变体通过 `aliases` 中的基础 slug 互相可达。
+同一发行版的不同推理档位可能有明显的质量、成本与延迟差异。例如 `claude-opus-5-6` 和 `claude-opus-5-6-low` 各有一条记录。匹配时优先使用完整 `id`，再查 `aliases` 中的系列名或历史名称。
 
 ## 数据结构
 
@@ -34,7 +36,8 @@ https://cdn.jsdelivr.net/gh/shirosoralumie648/newapi-model-kb@main/models.json
 
 - `id`：规范 slug（kebab-case）
 - `aliases`：站点上可能出现的各种模型名（点号/横杠变体、带 effort 后缀、带厂前缀），网关用它把自家模型名对上知识条目
-- `quality` / `speed` / `price`：档位 + 原始参考值 + `as_of` 数据日期
+- `quality` / `speed` / `price` 的 `as_of` 为快照月份。单项的 `<字段名>_as_of` 优先于所属区块的日期。
+- `quality.unrated` 为真时显示「暂无评分」，不参与排名。为兼容 v2，未评分条目保留 C 占位。
 - `strengths`：语言中立枚举标签（`coding` `agent` `chinese` `cheap`…），多语言文案由前端 i18n 负责
 - `blurb`：一句话点评，`zh`/`en` 双语，其余语言回退 `en`
 - `open_weights`：是否开源权重
@@ -46,18 +49,18 @@ https://cdn.jsdelivr.net/gh/shirosoralumie648/newapi-model-kb@main/models.json
 - 取值为 AA 原始值（当前量级约 0~65，随版本演进，**前端不要写死上限**）
 - AA 约定：模型缺任一依赖评估时该维为 `null`（未测 ≠ 零分）；医疗健康维覆盖模型较少属正常
 - 前端雷达图建议按数据集内各维最大值**相对归一化**；任一维缺失的模型不画雷达，显示「数据不全」
-- 这六个指数与智力指数**分开版本化**，各条目用 `capabilities.as_of` 记录快照月份
-- `quality.aa_coding_index` / `aa_agentic_index`：编码分、Agent 分，来自 AA Data API（258 / 167 个条目有值）
-- `speed.median_ttft_seconds`：首 chunk 延迟，推理模型含思考时间，与 AA 榜单口径一致
+- 这六个指数与智力指数**分开版本化**。每条记录的职业能力分只取 `capabilities.as_of` 所示月份。若当月仅有部分维度，缺失项留空，避免同一张雷达图混用两个月份的分数。
+- `quality.aa_coding_index` / `aa_agentic_index` 分别为编码分和 Agent 分。
+- 新版 [Performance v3](https://artificialanalysis.ai/methodology/performance-benchmarking) 使用均值。`speed.mean_tokens_per_s` 为输出速度，`mean_ttft_seconds` 为首个 token 延迟，`mean_ttfa_seconds` 为首个答案 token 延迟。历史 `median_*` 字段保留原中位数，两种口径应分开展示。
 - `price` 的缓存命中/写入与每百万 token 参考价
 
 ## 维护流程
 
-1. **全量构建**：`AA_API_KEY=... python3 scripts/build-aa-kb.py` —— 从 AA Data API 拉全量条目，并从公开详情页补齐上下文窗口/模态/开源权重/许可证，重建 `models.json`（当前 706 条）。
-2. **人工润色**：`blurb` 目前是自动生成的占位文案（末尾带「自动生成，待人工润色」），逐条改写后去掉该标注即可。
-3. **提交**：更新顶层 `updated` 与各条目 `as_of`，PR 合并后即全网生效。
+1. 按 [AA Data API 文档](https://artificialanalysis.ai/data-api/docs/reference)分页读取 `/api/v2/language/models/free`，使用环境变量 `AA_API_KEY`。从公开目录和详情页核对发行版、变体、上下文、模态和开放权重。
+2. 先在临时文件生成快照，核对改名和复用的 slug。保留仍有效的别名和双语点评，更新变动的分数、价格和延迟表述。
+3. 验证各系列条目数、唯一 ID 和 `schema.json`，核对 `updated` 与各指标日期，再提交分发。
 
-> 旧版辅助脚本：`scripts/fetch-aa-draft.py`（带 key 的草稿）、`scripts/fetch-aa-capabilities.py`（无 key 抓公开页）、`scripts/merge-aa-capabilities.py`（只补不覆盖合并）。全量重建用 `build-aa-kb.py` 即可。
+> 旧版 `scripts/build-aa-kb.py` 会覆盖当前目录下的 `models.json`，日期固定为 2026-10，且仅解析旧版速度字段。请避免用它直接覆盖这份快照。
 
 ## 归属与合规
 

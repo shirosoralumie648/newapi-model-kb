@@ -21,6 +21,7 @@
     }
   },
   "$defs": {
+    "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
     "tier": { "enum": ["S", "A", "B", "C"] },
     "speedTier": { "enum": ["fast", "normal", "slow"] },
     "priceTier": { "enum": ["budget", "mid", "premium"] },
@@ -46,9 +47,12 @@
       "required": ["tier", "as_of"],
       "properties": {
         "tier": { "$ref": "#/$defs/tier" },
+        "unrated": { "type": "boolean", "description": "When true, hide the legacy placeholder tier." },
         "aa_intelligence_index": { "type": "number" },
         "aa_coding_index": { "type": "number" },
         "aa_agentic_index": { "type": "number" },
+        "aa_coding_index_as_of": { "$ref": "#/$defs/month" },
+        "aa_agentic_index_as_of": { "$ref": "#/$defs/month" },
         "as_of": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
         "variants": { "type": "array", "items": { "$ref": "#/$defs/variant" } }
       }
@@ -70,6 +74,9 @@
       "required": ["tier", "as_of"],
       "properties": {
         "tier": { "$ref": "#/$defs/speedTier" },
+        "mean_tokens_per_s": { "type": "number", "minimum": 0 },
+        "mean_ttft_seconds": { "type": "number", "minimum": 0 },
+        "mean_ttfa_seconds": { "type": "number", "minimum": 0 },
         "median_tokens_per_s": { "type": "number" },
         "median_ttft_seconds": { "type": "number" },
         "as_of": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" }
@@ -81,6 +88,9 @@
       "properties": {
         "tier": { "$ref": "#/$defs/priceTier" },
         "aa_cost_per_task_usd": { "type": "number" },
+        "aa_cost_per_task_usd_as_of": { "$ref": "#/$defs/month" },
+        "aa_cache_hit_usd_per_1m_as_of": { "$ref": "#/$defs/month" },
+        "aa_cache_write_usd_per_1m_as_of": { "$ref": "#/$defs/month" },
         "aa_input_usd_per_1m": { "type": "number" },
         "aa_output_usd_per_1m": { "type": "number" },
         "aa_cache_hit_usd_per_1m": { "type": "number" },
